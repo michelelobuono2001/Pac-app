@@ -1,4 +1,4 @@
-const CACHE = "pac-v1";
+const CACHE = "pac-v2";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./etfs.json"];
 
 self.addEventListener("install", (e) => {
