@@ -77,6 +77,10 @@
   <section class="card">
     <button class="ghost" id="exp">Copia backup (JSON)</button>
     <button class="ghost" id="imp">Ripristina da backup</button>
+    <div style="margin-top:12px">
+      <label for="file">Oppure importa un file di backup (.json). Sostituisce i dati attuali.</label>
+      <input id="file" type="file" accept=".json,application/json">
+    </div>
   </section>
 </main>
 
@@ -246,6 +250,17 @@ $("#imp").addEventListener("click", () => {
   if (!txt) return;
   try { S = Object.assign({ amount: 850, pos: {}, history: [] }, JSON.parse(txt)); save(); render(); }
   catch (e) { alert("Backup non valido."); }
+});
+
+$("#file").addEventListener("change", async (ev) => {
+  const f = ev.target.files[0];
+  if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    S = Object.assign({ amount: 850, pos: {}, history: [] }, d);
+    save(); render();
+    alert("Import completato.");
+  } catch (e) { alert("File di backup non valido."); }
 });
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
