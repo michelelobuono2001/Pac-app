@@ -1,24 +1,39 @@
 {
-  "updated": "2026-12-11T11:13+00:00",
+  "updated": "2026-12-11T19:55+00:00",
   "prices": {
     "IE00BQN1K786": {
-      "price": 14.86,
+      "price": 14.976,
       "source": "CEMR.DE",
       "date": "2026-12-11"
     },
     "IE00BQN1K562": {
-      "price": 12.31,
+      "price": 12.474,
       "source": "CEMQ.DE",
       "date": "2026-12-11"
     },
     "IE00BSPLC298": {
-      "price": 70.32,
+      "price": 70.64,
       "source": "ZPRX.DE",
       "date": "2026-12-11"
     },
     "IE00B86MWN23": {
-      "price": 79.65,
+      "price": 79.98,
       "source": "EUN0.DE",
+      "date": "2026-12-11"
+    },
+    "LU0486851024": {
+      "price": 51.04,
+      "source": "D5BL.DE",
+      "date": "2026-12-11"
+    },
+    "IE00BL25JP72": {
+      "price": 76.63,
+      "source": "XDEM.DE",
+      "date": "2026-12-11"
+    },
+    "IE00BM67HK77": {
+      "price": 61.76,
+      "source": "XDWH.DE",
       "date": "2026-12-11"
     }
   },
