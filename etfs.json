@@ -1,18 +1,140 @@
 [
-  {"id":"mome","name":"Momentum Europa","isin":"IE00BQN1K786","yahoo":"CEMR.DE","target":15,"group":"fat"},
-  {"id":"qual","name":"Quality Europa","isin":"IE00BQN1K562","yahoo":"CEMQ.DE","target":13,"group":"fat"},
-  {"id":"scve","name":"Small cap value Europa","isin":"IE00BSPLC298","yahoo":"ZPRX.DE","target":12,"group":"fat"},
-  {"id":"eun0","name":"Minima volatilità Europa","isin":"IE00B86MWN23","yahoo":"EUN0.DE","target":10,"group":"fat"},
-  {"id":"d5bl","name":"Value Europa","isin":"LU0486851024","yahoo":null,"target":15,"group":"fat"},
-  {"id":"xdem","name":"MSCI World Momentum (da vendere)","isin":"","yahoo":null,"target":0,"group":"fat","lock":true},
-  {"id":"xdwh","name":"Salute World (XDWH, congelato)","isin":"","yahoo":null,"target":10,"group":"sal","lock":true},
-  {"id":"crsp","name":"Crispr (congelato)","isin":"","yahoo":null,"target":0,"group":"sal","lock":true},
-  {"id":"ibci","name":"Obbligazioni inflation-linked euro","isin":"","yahoo":null,"target":10,"group":"obb"},
-  {"id":"xhya","name":"Euro High Yield (da vendere)","isin":"LU1109943388","yahoo":null,"target":0,"group":"obb","lock":true},
-  {"id":"eib","name":"BEI USD","isin":"US298785KA31","yahoo":null,"target":0,"group":"obb","lock":true},
-  {"id":"btp","name":"BTP 2054","isin":"IT0005611741","yahoo":null,"target":0,"group":"obb","lock":true},
-  {"id":"boe","name":"Boeing 2034","isin":"US097023CJ22","yahoo":null,"target":0,"group":"obb","lock":true},
-  {"id":"pcom","name":"Broad commodities (da vendere)","isin":"","yahoo":null,"target":0,"group":"alt","lock":true},
-  {"id":"eqtn","name":"EQT Nexus ELTIF","isin":"LU3176111881","yahoo":null,"target":10,"group":"pm","pm":true},
-  {"id":"apol","name":"Apollo GPM ELTIF","isin":"LU3170240538","yahoo":null,"target":5,"group":"pm","pm":true}
+  {
+    "id": "mome",
+    "name": "Momentum Europa",
+    "isin": "IE00BQN1K786",
+    "yahoo": "CEMR.DE",
+    "target": 15,
+    "group": "fat"
+  },
+  {
+    "id": "qual",
+    "name": "Quality Europa",
+    "isin": "IE00BQN1K562",
+    "yahoo": "CEMQ.DE",
+    "target": 13,
+    "group": "fat"
+  },
+  {
+    "id": "scve",
+    "name": "Small cap value Europa",
+    "isin": "IE00BSPLC298",
+    "yahoo": "ZPRX.DE",
+    "target": 12,
+    "group": "fat"
+  },
+  {
+    "id": "eun0",
+    "name": "Minima volatilità Europa",
+    "isin": "IE00B86MWN23",
+    "yahoo": "EUN0.DE",
+    "target": 10,
+    "group": "fat"
+  },
+  {
+    "id": "d5bl",
+    "name": "Value Europa",
+    "isin": "LU0486851024",
+    "yahoo": "D5BL.DE",
+    "target": 15,
+    "group": "fat"
+  },
+  {
+    "id": "xdem",
+    "name": "MSCI World Momentum (da vendere)",
+    "isin": "IE00BL25JP72",
+    "yahoo": "XDEM.DE",
+    "target": 0,
+    "group": "fat",
+    "lock": true
+  },
+  {
+    "id": "xdwh",
+    "name": "Salute World (XDWH, congelato)",
+    "isin": "IE00BM67HK77",
+    "yahoo": "XDWH.DE",
+    "target": 10,
+    "group": "sal",
+    "lock": true
+  },
+  {
+    "id": "crsp",
+    "name": "Crispr (congelato)",
+    "isin": "CH0334081137",
+    "yahoo": null,
+    "target": 0,
+    "group": "sal",
+    "lock": true
+  },
+  {
+    "id": "ibci",
+    "name": "Obbligazioni inflation-linked euro",
+    "isin": "IE00B0M62X26",
+    "yahoo": null,
+    "target": 10,
+    "group": "obb"
+  },
+  {
+    "id": "xhya",
+    "name": "Euro High Yield (da vendere)",
+    "isin": "LU1109943388",
+    "yahoo": null,
+    "target": 0,
+    "group": "obb",
+    "lock": true
+  },
+  {
+    "id": "eib",
+    "name": "BEI USD",
+    "isin": "US298785KA31",
+    "yahoo": null,
+    "target": 0,
+    "group": "obb",
+    "lock": true
+  },
+  {
+    "id": "btp",
+    "name": "BTP 2054",
+    "isin": "IT0005611741",
+    "yahoo": null,
+    "target": 0,
+    "group": "obb",
+    "lock": true
+  },
+  {
+    "id": "boe",
+    "name": "Boeing 2034",
+    "isin": "US097023CJ22",
+    "yahoo": null,
+    "target": 0,
+    "group": "obb",
+    "lock": true
+  },
+  {
+    "id": "pcom",
+    "name": "Broad commodities (da vendere)",
+    "isin": "IE00BKY4W127",
+    "yahoo": null,
+    "target": 0,
+    "group": "alt",
+    "lock": true
+  },
+  {
+    "id": "eqtn",
+    "name": "EQT Nexus ELTIF",
+    "isin": "LU3176111881",
+    "yahoo": null,
+    "target": 10,
+    "group": "pm",
+    "pm": true
+  },
+  {
+    "id": "apol",
+    "name": "Apollo GPM ELTIF",
+    "isin": "LU3170240538",
+    "yahoo": null,
+    "target": 5,
+    "group": "pm",
+    "pm": true
+  }
 ]
