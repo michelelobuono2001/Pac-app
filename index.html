@@ -18,6 +18,8 @@
   label{font-size:14px;color:#a9bdd4;display:block;margin:6px 0 4px}
   button{min-height:44px;border-radius:10px;border:0;background:#8fd3ff;color:#06213a;font:inherit;font-weight:600;padding:8px 16px;cursor:pointer;margin:4px 6px 4px 0}
   button.ghost{background:transparent;color:#8fd3ff;border:1px solid #22507f}
+  button.tab{background:#143a63;color:#a9bdd4;border:1px solid #22507f;margin:0 6px 8px 0;min-height:40px}
+  button.tab.on{background:#8fd3ff;color:#06213a;font-weight:600}
   table{width:100%;border-collapse:collapse;font-size:14px}
   th,td{padding:6px 4px;border-bottom:1px solid #22507f;text-align:right;vertical-align:middle}
   th:first-child,td:first-child{text-align:left}
@@ -29,74 +31,134 @@
   .warn{border-left:3px solid #ff5c8a;padding:6px 10px;background:rgba(255,92,138,.08);border-radius:6px;margin:6px 0;font-size:14px}
   .ok{color:#8fd3ff}
   .scroll{overflow-x:auto}
+  svg text{fill:#a9bdd4;font-size:12px}
+  .legend{font-size:13px;color:#a9bdd4;margin-top:6px}
+  .sw{display:inline-block;width:14px;height:4px;vertical-align:middle;margin:0 4px 0 10px}
 </style>
 </head>
 <body>
 <main>
   <h1>PAC portafoglio</h1>
+  <nav>
+    <button class="tab on" data-tab="pac">PAC del mese</button>
+    <button class="tab" data-tab="pass">Passato</button>
+    <button class="tab" data-tab="fut">Prossimi passi</button>
+  </nav>
 
-  <section class="card">
-    <div id="pstat" class="muted">Caricamento prezzi…</div>
+  <!-- ===== PAC DEL MESE ===== -->
+  <section id="tab-pac">
+    <section class="card">
+      <div id="pstat" class="muted">Caricamento prezzi…</div>
+    </section>
+    <section class="card">
+      <label for="amt">Importo del PAC di questo mese (€)</label>
+      <input id="amt" class="amt" type="number" inputmode="decimal" min="0" step="10">
+      <div class="muted" style="margin-top:6px">Gli acquisti vanno solo sugli strumenti con target maggiore di zero e non congelati. Nessuna vendita.</div>
+    </section>
+    <section class="card">
+      <div class="kpis" id="kpis"></div>
+      <div id="warnings"></div>
+    </section>
+    <h2>Acquisti proposti</h2>
+    <section class="card scroll">
+      <table>
+        <thead><tr><th>Strumento</th><th>Acquisto €</th><th>Peso prima</th><th>Peso dopo</th><th>Target</th></tr></thead>
+        <tbody id="buys"></tbody>
+      </table>
+      <div style="margin-top:10px">
+        <button id="reg">Registra acquisti eseguiti</button>
+        <span class="muted">Aumenta il versato (e il valore per i private markets). Le quote le aggiorni tu.</span>
+      </div>
+    </section>
+    <h2>Posizioni</h2>
+    <section class="card scroll">
+      <table>
+        <thead><tr><th>Strumento</th><th>Quote</th><th>Prezzo €</th><th>Valore €</th><th>Versato €</th><th>Peso</th><th>Target %</th></tr></thead>
+        <tbody id="pos"></tbody>
+      </table>
+      <div class="muted" style="margin-top:8px">Quote e versato li inserisci tu dal broker. Il prezzo arriva dal file prezzi; se manca, scrivilo a mano. Per i private markets inserisci il valore NAV nella colonna prezzo.</div>
+      <div style="margin-top:10px">
+        <label for="cassa">Cassa sul conto (€), per il calcolo del valore totale</label>
+        <input id="cassa" type="number" inputmode="decimal" step="10">
+      </div>
+    </section>
+    <h2>Storico PAC</h2>
+    <section class="card scroll" id="hist"></section>
+    <section class="card">
+      <button class="ghost" id="exp">Copia backup (JSON)</button>
+      <div style="margin-top:12px">
+        <label for="file">Importa un file di backup (.json). Sostituisce i dati attuali.</label>
+        <input id="file" type="file" accept=".json,application/json">
+      </div>
+    </section>
   </section>
 
-  <section class="card">
-    <label for="amt">Importo del PAC di questo mese (€)</label>
-    <input id="amt" class="amt" type="number" inputmode="decimal" min="0" step="10">
-    <div class="muted" style="margin-top:6px">Gli acquisti vanno solo sugli strumenti con target maggiore di zero e non congelati. Nessuna vendita.</div>
+  <!-- ===== PASSATO ===== -->
+  <section id="tab-pass" hidden>
+    <h2>Azioni e alternativi (senza obbligazioni)</h2>
+    <section class="card">
+      <div class="kpis" id="pkpi"></div>
+      <div class="muted" style="margin-top:8px" id="pnote"></div>
+    </section>
+    <h2>Crescita del patrimonio</h2>
+    <section class="card">
+      <svg id="chart" viewBox="0 0 900 300" width="100%" role="img" aria-label="Versato e valore nel tempo"></svg>
+      <div class="legend">
+        <span class="sw" style="background:#a9bdd4"></span>Versato netto
+        <span class="sw" style="background:#8fd3ff"></span>Valore
+      </div>
+      <div class="muted" style="margin-top:6px" id="cnote"></div>
+    </section>
+    <h2>Rendimento per strumento</h2>
+    <section class="card scroll">
+      <table>
+        <thead><tr><th>Strumento</th><th>Costo €</th><th>Valore €</th><th>Variazione</th></tr></thead>
+        <tbody id="ptab"></tbody>
+      </table>
+    </section>
+    <h2>Obbligazioni (fuori dai grafici)</h2>
+    <section class="card scroll">
+      <table>
+        <thead><tr><th>Strumento</th><th>Costo €</th><th>Valore €</th><th>Variazione</th></tr></thead>
+        <tbody id="btab"></tbody>
+      </table>
+    </section>
   </section>
 
-  <section class="card">
-    <div class="kpis" id="kpis"></div>
-    <div id="warnings"></div>
-  </section>
-
-  <h2>Acquisti proposti</h2>
-  <section class="card scroll">
-    <table>
-      <thead><tr><th>Strumento</th><th>Acquisto €</th><th>Peso prima</th><th>Peso dopo</th><th>Target</th></tr></thead>
-      <tbody id="buys"></tbody>
-    </table>
-    <div style="margin-top:10px">
-      <button id="reg">Registra acquisti eseguiti</button>
-      <span class="muted">Aumenta il versato (e il valore per i private markets). Le quote degli ETF le aggiorni tu.</span>
-    </div>
-  </section>
-
-  <h2>Posizioni</h2>
-  <section class="card scroll">
-    <table>
-      <thead><tr><th>Strumento</th><th>Quote</th><th>Prezzo €</th><th>Valore €</th><th>Versato €</th><th>Peso</th><th>Target %</th></tr></thead>
-      <tbody id="pos"></tbody>
-    </table>
-    <div class="muted" style="margin-top:8px">Quote e versato li inserisci tu dal broker. Il prezzo arriva dal file prezzi; se manca, scrivilo a mano. Per i private markets inserisci direttamente il valore NAV nella colonna prezzo.</div>
-  </section>
-
-  <h2>Storico PAC</h2>
-  <section class="card scroll" id="hist"></section>
-
-  <section class="card">
-    <button class="ghost" id="exp">Copia backup (JSON)</button>
-    <button class="ghost" id="imp">Ripristina da backup</button>
-    <div style="margin-top:12px">
-      <label for="file">Oppure importa un file di backup (.json). Sostituisce i dati attuali.</label>
-      <input id="file" type="file" accept=".json,application/json">
-    </div>
+  <!-- ===== PROSSIMI PASSI ===== -->
+  <section id="tab-fut" hidden>
+    <h2>Pesi attuali e target (senza obbligazioni)</h2>
+    <section class="card scroll">
+      <table>
+        <thead><tr><th>Strumento</th><th>Valore €</th><th>Peso</th><th>Target</th><th>Da colmare €</th></tr></thead>
+        <tbody id="ftab"></tbody>
+      </table>
+      <div class="muted" style="margin-top:8px">I pesi sono sul totale del portafoglio, senza obbligazioni. "Da colmare" è la distanza dal target, prima del PAC.</div>
+    </section>
+    <h2>Esposizione</h2>
+    <section class="card">
+      <div id="fexp"></div>
+    </section>
+    <h2>Sovrapposizione</h2>
+    <section class="card" id="fover"></section>
   </section>
 </main>
 
 <script>
 const KEY = "pac-v1";
 let ETF = [], PRICES = {}, PRICE_INFO = null;
-let S = { amount: 850, pos: {}, history: [] };
+let S = { amount: 850, pos: {}, history: [], flows: [], flussiAzioni: [], serie: [], istantanee: [], snaps: [], cassa: 0 };
 const $ = (s) => document.querySelector(s);
 const n = (v) => { const x = parseFloat(String(v ?? "").replace(",", ".")); return isFinite(x) ? x : 0; };
 const eur = (x) => new Intl.NumberFormat("it-IT", { maximumFractionDigits: 0 }).format(Math.round(x)) + " €";
 const pct = (x) => (x * 100).toFixed(1).replace(".", ",") + "%";
-const GROUPS = { fat: "Fattori azionari", sal: "Salute", obb: "Obbligazioni", pm: "Private markets", alt: "Altro" };
+const today = () => new Date().toISOString().slice(0, 10);
+const isBond = (e) => e.group === "obb";
 
 function load() {
   try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
-  S.pos = S.pos || {}; S.history = S.history || [];
+  S.pos = S.pos || {}; S.history = S.history || []; S.snaps = S.snaps || [];
+  S.flussiAzioni = S.flussiAzioni || []; S.serie = S.serie || []; S.istantanee = S.istantanee || [];
 }
 function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
 
@@ -104,7 +166,6 @@ function priceOf(e) {
   if (e.isin && PRICES[e.isin]) return PRICES[e.isin].price;
   return n((S.pos[e.id] || {}).price);
 }
-
 function rows() {
   return ETF.map((e) => {
     const p = S.pos[e.id] || {};
@@ -112,7 +173,6 @@ function rows() {
     return { e, value, invested: n(p.invested) };
   });
 }
-
 function plan() {
   const R = rows();
   const total = R.reduce((s, r) => s + r.value, 0);
@@ -123,68 +183,151 @@ function plan() {
   const sumD = need.reduce((s, x) => s + x.d, 0);
   const tt = buyable.reduce((s, r) => s + r.e.target, 0);
   let buys;
-  if (sumD > amt) {
-    buys = need.map((x) => ({ r: x.r, a: sumD ? x.d * amt / sumD : 0 }));
-  } else {
-    const left = amt - sumD;
-    buys = need.map((x) => ({ r: x.r, a: x.d + (tt ? left * x.r.e.target / tt : 0) }));
-  }
+  if (sumD > amt) buys = need.map((x) => ({ r: x.r, a: sumD ? x.d * amt / sumD : 0 }));
+  else { const left = amt - sumD; buys = need.map((x) => ({ r: x.r, a: x.d + (tt ? left * x.r.e.target / tt : 0) })); }
   buys.forEach((b) => b.a = Math.floor(b.a));
-  // il resto dell'arrotondamento va una volta per ciascuno, dal target più alto
   buys.sort((a, b) => b.r.e.target - a.r.e.target);
   let rest = Math.round(amt - buys.reduce((s, b) => s + b.a, 0));
   for (let i = 0; rest > 0 && buys.length; i++, rest--) buys[i % buys.length].a += 1;
   return { R, total, T1, amt, buys };
 }
 
-function groupSums(R, extra = {}) {
-  const g = {};
-  R.forEach((r) => { g[r.e.group] = (g[r.e.group] || 0) + r.value + (extra[r.e.id] || 0); });
-  return g;
-}
-
-async function loadData() {
-  try {
-    ETF = await (await fetch("etfs.json", { cache: "no-store" })).json();
-  } catch (e) { ETF = []; }
-  try {
-    const r = await fetch("prices.json?t=" + Date.now(), { cache: "no-store" });
-    PRICE_INFO = await r.json();
-    PRICES = PRICE_INFO.prices || {};
-    const cnt = Object.keys(PRICES).length;
-    const errs = (PRICE_INFO.errors || []).length;
-    $("#pstat").innerHTML = PRICE_INFO.updated
-      ? `Prezzi aggiornati al <b class="ok">${PRICE_INFO.updated.replace("T", " ")}</b> (${cnt} ETF${errs ? `, <span class="warn" style="display:inline;padding:0 4px">${errs} errori</span>` : ""}). Gli importi sono indicativi: verifica il valore sul broker.`
-      : "Nessun prezzo scaricato ancora: inserisci i prezzi a mano nella tabella.";
-  } catch (e) {
-    $("#pstat").textContent = "File prezzi non trovato: inserisci i prezzi a mano.";
+/* ---------- calcoli per Passato ---------- */
+function xirr(flows) {
+  const t0 = Math.min(...flows.map((f) => f.t));
+  const npv = (r) => flows.reduce((s, f) => s + f.a / Math.pow(1 + r, (f.t - t0) / 365), 0);
+  let lo = -0.9, hi = 1.0;
+  if (npv(lo) * npv(hi) > 0) return null;
+  for (let i = 0; i < 200; i++) {
+    const mid = (lo + hi) / 2;
+    if (npv(mid) > 0) lo = mid; else hi = mid;
   }
-  render();
+  return (lo + hi) / 2;
+}
+const toT = (d) => Date.parse(d + "T00:00:00Z");
+
+function nbValue(R) { return R.filter((r) => !isBond(r.e)).reduce((s, r) => s + r.value, 0); }
+
+function upsertSnap(v) {
+  if (!(v > 0)) return;
+  const d = today();
+  const i = S.snaps.findIndex((s) => s.date === d);
+  if (i >= 0) S.snaps[i].value = Math.round(v); else S.snaps.push({ date: d, value: Math.round(v) });
+  S.snaps.sort((a, b) => a.date.localeCompare(b.date));
+  save();
 }
 
-function render() {
-  if (!ETF.length) return;
+function drawChart() {
+  const svg = $("#chart");
+  const pts = [
+    ...S.serie.map((p) => ({ d: p.date, v: p.versato, k: "v" })),
+    ...S.snaps.map((p) => ({ d: p.date, v: p.value, k: "p" })),
+  ];
+  if (!pts.length) { svg.innerHTML = ""; $("#cnote").textContent = "Nessun dato ancora."; return; }
+  const W = 900, H = 300, L = 60, R = 20, T = 14, B = 34;
+  const t0 = Math.min(...pts.map((p) => toT(p.d)));
+  const t1 = Math.max(toT(today()), ...pts.map((p) => toT(p.d)));
+  const vmax = Math.max(...pts.map((p) => p.v)) * 1.1 || 1;
+  const x = (d) => L + (t1 === t0 ? 0 : (toT(d) - t0) / (t1 - t0)) * (W - L - R);
+  const y = (v) => H - B - (v / vmax) * (H - B - T);
+  let out = "";
+  for (let i = 0; i <= 4; i++) {
+    const v = vmax * i / 4, yy = y(v);
+    out += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#22507f" stroke-width="1"/>`;
+    out += `<text x="4" y="${yy + 4}">${eur(v)}</text>`;
+  }
+  const ver = S.serie.map((p) => `${x(p.date)},${y(p.versato)}`).join(" ");
+  if (ver) out += `<polyline points="${ver}" fill="none" stroke="#a9bdd4" stroke-width="2"/>`;
+  const val = S.snaps.map((p) => `${x(p.date)},${y(p.value)}`).join(" ");
+  if (S.snaps.length > 1) out += `<polyline points="${val}" fill="none" stroke="#8fd3ff" stroke-width="2.5"/>`;
+  S.snaps.forEach((p) => { out += `<circle cx="${x(p.date)}" cy="${y(p.value)}" r="4" fill="#8fd3ff"/>`; });
+  out += `<text x="${L}" y="${H - 10}">${S.serie.length ? S.serie[0].date : ""}</text>`;
+  out += `<text x="${W - R - 80}" y="${H - 10}">${today()}</text>`;
+  svg.innerHTML = out;
+  const hasValue = S.snaps.length;
+  $("#cnote").textContent = hasValue > 1
+    ? "La linea del valore si aggiorna a ogni apertura con i prezzi del giorno."
+    : "La linea del valore parte dal primo giorno in cui l'app è aperta con i prezzi. Serve qualche giorno perché diventi una linea.";
+}
+
+function renderPass() {
+  const R = rows();
+  const nb = R.filter((r) => !isBond(r.e));
+  const val = nbValue(R);
+  const versato = S.serie.length ? S.serie[S.serie.length - 1].versato : 0;
+  const gain = val - versato;
+  const flows = S.flussiAzioni.map((f) => ({ t: toT(f.date), a: f.amount }));
+  if (val > 0) flows.push({ t: toT(today()), a: val });
+  const ir = flows.length > 1 ? xirr(flows) : null;
+  $("#pkpi").innerHTML = `
+    <div class="kpi"><div class="k">Versato netto</div><div class="v">${eur(versato)}</div></div>
+    <div class="kpi"><div class="k">Valore oggi</div><div class="v">${eur(val)}</div></div>
+    <div class="kpi"><div class="k">Guadagno</div><div class="v">${eur(gain)}</div></div>
+    <div class="kpi"><div class="k">Rendimento cumulato</div><div class="v">${versato ? pct(gain / versato) : "–"}</div></div>
+    <div class="kpi"><div class="k">Rendimento annuo (XIRR)</div><div class="v">${ir === null ? "–" : pct(ir)}</div></div>`;
+  $("#pnote").textContent = "Il rendimento annuo tiene conto delle date dei versamenti. Su un periodo di pochi mesi è poco affidabile: guarda soprattutto il cumulato. La cassa non è inclusa.";
+  drawChart();
+  $("#ptab").innerHTML = nb.map((r) => {
+    const inv = r.invested, g = inv ? (r.value - inv) / inv : 0;
+    return `<tr><td>${r.e.name}</td><td>${eur(inv)}</td><td>${eur(r.value)}</td><td>${inv ? pct(g) : "–"}</td></tr>`;
+  }).join("") || `<tr><td colspan="4" class="muted">Nessuna posizione.</td></tr>`;
+  const bonds = R.filter((r) => isBond(r.e));
+  $("#btab").innerHTML = bonds.map((r) => {
+    const inv = r.invested, g = inv ? (r.value - inv) / inv : 0;
+    return `<tr><td>${r.e.name}</td><td>${eur(inv)}</td><td>${eur(r.value)}</td><td>${inv ? pct(g) : "–"}</td></tr>`;
+  }).join("") || `<tr><td colspan="4" class="muted">Nessuna obbligazione.</td></tr>`;
+}
+
+function renderFut() {
+  const R = rows();
+  const total = R.reduce((s, r) => s + r.value, 0);
+  const nb = R.filter((r) => !isBond(r.e));
+  const nbTot = nb.reduce((s, r) => s + r.value, 0);
+  $("#ftab").innerHTML = nb.map((r) => {
+    const w = total ? r.value / total : 0;
+    const gap = r.e.target > 0 && !r.e.lock ? Math.max(0, r.e.target / 100 * total - r.value) : 0;
+    return `<tr><td>${r.e.name}</td><td>${eur(r.value)}</td><td>${pct(w)}</td><td>${r.e.target}%</td><td>${gap ? eur(gap) : "–"}</td></tr>`;
+  }).join("") || `<tr><td colspan="5" class="muted">Nessuna posizione.</td></tr>`;
+
+  const byU = {};
+  nb.forEach((r) => { const k = r.e.universo || "altro"; byU[k] = (byU[k] || 0) + r.value; });
+  const usd = nb.filter((r) => r.e.valuta === "USD").reduce((s, r) => s + r.value, 0);
+  let html = "";
+  html += `<table><thead><tr><th>Universo</th><th>Peso (senza obbligazioni)</th></tr></thead><tbody>`;
+  Object.entries(byU).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => {
+    html += `<tr><td>${k}</td><td>${nbTot ? pct(v / nbTot) : "–"}</td></tr>`;
+  });
+  html += `</tbody></table>`;
+  html += `<div class="muted" style="margin-top:8px">Esposizione al dollaro, stimata dalla valuta di quotazione: ${nbTot ? pct(usd / nbTot) : "–"}. Gli ETF in dollari non coperti portano il rischio di cambio. Il tuo obiettivo è scendere verso il 7%.</div>`;
+  $("#fexp").innerHTML = html;
+
+  const eu = nb.filter((r) => r.e.universo === "Europa");
+  const euW = eu.reduce((s, r) => s + r.value, 0);
+  $("#fover").innerHTML = `
+    <div>Gli strumenti sull'Europa sono ${eu.length}, con un peso combinato di ${nbTot ? pct(euW / nbTot) : "–"} senza obbligazioni.</div>
+    <div class="muted" style="margin-top:6px">Momentum, Quality, Value, Small cap value e Minima volatilità scelgono titoli dallo stesso universo europeo. Possono avere molti titoli in comune, quindi il peso reale è più concentrato di quanto sembri.</div>`;
+}
+
+/* ---------- PAC del mese ---------- */
+function renderPac() {
   const P = plan();
   const T0 = P.total, T1 = P.T1;
   const invTot = rows().reduce((s, r) => s + r.invested, 0);
   const gain = invTot ? (T0 - invTot) / invTot : 0;
-  const cur = groupSums(P.R);
-  const after = groupSums(P.R, Object.fromEntries(P.buys.map((b) => [b.r.e.id, b.a])));
-
   $("#kpis").innerHTML = `
     <div class="kpi"><div class="k">Valore oggi</div><div class="v">${eur(T0)}</div></div>
     <div class="kpi"><div class="k">Versato</div><div class="v">${eur(invTot)}</div></div>
     <div class="kpi"><div class="k">Rendimento</div><div class="v">${invTot ? pct(gain) : "–"}</div></div>
     <div class="kpi"><div class="k">Valore dopo il PAC</div><div class="v">${eur(T1)}</div></div>`;
-
   const w = [];
   const sumT = ETF.reduce((s, e) => s + (+e.target || 0), 0);
   if (Math.abs(sumT - 100) > 0.01) w.push(`I target sommano a ${sumT}%, non 100%.`);
   if (P.amt > 0 && !P.buys.length) w.push("Nessuno strumento acquistabile: controlla i target.");
-  const salSh = (after.sal || 0) / T1, pmSh = (after.pm || 0) / T1;
-  if (salSh > 0.15) w.push(`Salute al ${pct(salSh)} dopo il PAC, sopra il tetto del 15%.`);
-  if (pmSh > 0.20) w.push(`Private markets al ${pct(pmSh)} dopo il PAC, sopra il tetto del 20%.`);
-  if (T0 > 0 && rows().some((r) => !r.e.pm && r.e.isin && !PRICES[r.e.isin] && r.value === 0 && n((S.pos[r.e.id]||{}).units) > 0)) w.push("Alcuni ETF hanno quote ma nessun prezzo.");
+  const afterSal = P.buys.filter((b) => b.r.e.group === "sal").reduce((s, b) => s + b.a, 0);
+  const salVal = P.R.filter((r) => r.e.group === "sal").reduce((s, r) => s + r.value, 0) + afterSal;
+  const pmVal = P.R.filter((r) => r.e.group === "pm").reduce((s, r) => s + r.value, 0) + P.buys.filter((b) => b.r.e.group === "pm").reduce((s, b) => s + b.a, 0);
+  if (salVal / T1 > 0.15) w.push(`Salute al ${pct(salVal / T1)} dopo il PAC, sopra il tetto del 15%.`);
+  if (pmVal / T1 > 0.20) w.push(`Private markets al ${pct(pmVal / T1)} dopo il PAC, sopra il tetto del 20%.`);
   $("#warnings").innerHTML = w.map((x) => `<div class="warn">${x}</div>`).join("");
 
   $("#buys").innerHTML = P.buys.map((b) => {
@@ -201,10 +344,7 @@ function render() {
       : `<input data-id="${e.id}" data-f="price" value="${p.price ?? ""}" placeholder="prezzo">`;
     const unitsCell = e.pm ? "–" : `<input data-id="${e.id}" data-f="units" value="${p.units ?? ""}">`;
     return `<tr>
-      <td>${e.name}</td>
-      <td>${unitsCell}</td>
-      <td>${priceCell}</td>
-      <td>${eur(r.value)}</td>
+      <td>${e.name}</td><td>${unitsCell}</td><td>${priceCell}</td><td>${eur(r.value)}</td>
       <td><input data-id="${e.id}" data-f="invested" value="${p.invested ?? ""}"></td>
       <td>${pct(P.total ? r.value / P.total : 0)}</td>
       <td>${e.target}%${e.lock ? ' <span class="muted">congelato</span>' : ""}</td>
@@ -214,14 +354,44 @@ function render() {
   $("#hist").innerHTML = S.history.length
     ? S.history.slice().reverse().map((h) => `<div style="margin-bottom:8px"><b>${h.date}</b> · ${eur(h.amount)}<div class="muted">${h.buys.map((b) => `${b[0]} ${eur(b[1])}`).join(" · ")}</div></div>`).join("")
     : `<span class="muted">Nessun PAC registrato.</span>`;
-
   $("#amt").value = S.amount;
+  $("#cassa").value = S.cassa || "";
 }
+
+function render() {
+  if (!ETF.length) return;
+  renderPac();
+  renderPass();
+  renderFut();
+}
+
+async function loadData() {
+  try { ETF = await (await fetch("etfs.json", { cache: "no-store" })).json(); } catch (e) { ETF = []; }
+  try {
+    const r = await fetch("prices.json?t=" + Date.now(), { cache: "no-store" });
+    PRICE_INFO = await r.json();
+    PRICES = PRICE_INFO.prices || {};
+    const cnt = Object.keys(PRICES).length, errs = (PRICE_INFO.errors || []).length;
+    $("#pstat").innerHTML = PRICE_INFO.updated
+      ? `Prezzi aggiornati al <b class="ok">${PRICE_INFO.updated.replace("T", " ")}</b> (${cnt} ETF${errs ? `, <span class="warn" style="display:inline;padding:0 4px">${errs} errori</span>` : ""}). Gli importi sono indicativi: verifica sul broker.`
+      : "Nessun prezzo scaricato ancora: inserisci i prezzi a mano nella tabella.";
+  } catch (e) { $("#pstat").textContent = "File prezzi non trovato: inserisci i prezzi a mano."; }
+  render();
+  if (ETF.length) { upsertSnap(nbValue(rows())); }
+}
+
+/* ---------- eventi ---------- */
+document.querySelectorAll("button.tab").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("button.tab").forEach((x) => x.classList.toggle("on", x === b));
+  ["pac", "pass", "fut"].forEach((t) => { $("#tab-" + t).hidden = b.dataset.tab !== t; });
+  render();
+}));
 
 document.addEventListener("change", (ev) => {
   const t = ev.target;
   if (t.id === "amt") { S.amount = n(t.value); save(); render(); return; }
-  if (t.dataset.id) {
+  if (t.id === "cassa") { S.cassa = n(t.value); save(); render(); return; }
+  if (t.dataset && t.dataset.id) {
     const p = S.pos[t.dataset.id] = S.pos[t.dataset.id] || {};
     p[t.dataset.f] = t.value; save(); render();
   }
@@ -236,7 +406,7 @@ $("#reg").addEventListener("click", () => {
     p.invested = n(p.invested) + b.a;
     if (b.r.e.pm) p.value = n(p.value) + b.a;
   });
-  S.history.push({ date: new Date().toISOString().slice(0, 10), amount: P.amt, buys: P.buys.map((b) => [b.r.e.name, b.a]) });
+  S.history.push({ date: today(), amount: P.amt, buys: P.buys.map((b) => [b.r.e.name, b.a]) });
   save(); render();
 });
 
@@ -245,19 +415,14 @@ $("#exp").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(txt); alert("Backup copiato."); }
   catch (e) { prompt("Copia questo testo:", txt); }
 });
-$("#imp").addEventListener("click", () => {
-  const txt = prompt("Incolla il backup:");
-  if (!txt) return;
-  try { S = Object.assign({ amount: 850, pos: {}, history: [] }, JSON.parse(txt)); save(); render(); }
-  catch (e) { alert("Backup non valido."); }
-});
 
 $("#file").addEventListener("change", async (ev) => {
   const f = ev.target.files[0];
   if (!f) return;
   try {
     const d = JSON.parse(await f.text());
-    S = Object.assign({ amount: 850, pos: {}, history: [] }, d);
+    S = Object.assign({ amount: 850, pos: {}, history: [], flows: [], flussiAzioni: [], serie: [], istantanee: [], snaps: [], cassa: 0 }, d);
+    if (!S.cassa && S.istantanee && S.istantanee[0]) S.cassa = S.istantanee[0].cassa || 0;
     save(); render();
     alert("Import completato.");
   } catch (e) { alert("File di backup non valido."); }
