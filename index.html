@@ -235,7 +235,7 @@ function finalBuys() {
 /* ---------- calcoli per Passato ---------- */
 function xirr(flows) {
   const t0 = Math.min(...flows.map((f) => f.t));
-  const npv = (r) => flows.reduce((s, f) => s + f.a / Math.pow(1 + r, (f.t - t0) / 365), 0);
+  const npv = (r) => flows.reduce((s, f) => s + f.a / Math.pow(1 + r, (f.t - t0) / (365 * 864e5)), 0);
   let lo = -0.9, hi = 1.0;
   if (npv(lo) * npv(hi) > 0) return null;
   for (let i = 0; i < 200; i++) {
