@@ -33,6 +33,7 @@
   .scroll{overflow-x:auto}
   svg text{fill:#a9bdd4;font-size:12px}
   .legend{font-size:13px;color:#a9bdd4;margin-top:6px}
+  select{background:#0a2540;color:#fff;border:1px solid #22507f;border-radius:8px;padding:6px 8px;font:inherit;min-height:40px;width:100%;box-sizing:border-box}
   .sw{display:inline-block;width:14px;height:4px;vertical-align:middle;margin:0 4px 0 10px}
 </style>
 </head>
@@ -129,6 +130,23 @@
       </div>
       <div class="muted" style="margin-top:6px" id="cnote"></div>
     </section>
+    <h2>Guadagno nel tempo (da rendimenti mensili)</h2>
+    <section class="card">
+      <svg id="gchart" viewBox="0 0 900 260" width="100%" role="img" aria-label="Guadagno mensile nel tempo"></svg>
+      <div class="muted" style="margin-top:6px" id="gnote"></div>
+    </section>
+    <h2>Rendimenti mensili</h2>
+    <section class="card">
+      <div class="muted">Inserisci il rendimento di ogni mese per ogni strumento, in %. Dove non inserisci nulla, il mese vale 0%.</div>
+      <label for="rm-month">Mese</label>
+      <input id="rm-month" type="month">
+      <label for="rm-isin">Strumento</label>
+      <select id="rm-isin"></select>
+      <label for="rm-pct">Rendimento del mese (%)</label>
+      <input id="rm-pct" type="number" inputmode="decimal" step="0.01" placeholder="es. 1,25 oppure -0,80">
+      <div style="margin-top:8px"><button id="rm-add">Salva rendimento</button></div>
+      <div class="scroll" id="rm-list" style="margin-top:10px"></div>
+    </section>
     <h2>Rendimento per strumento</h2>
     <section class="card scroll">
       <table>
@@ -167,7 +185,7 @@
 <script>
 const KEY = "pac-v1";
 let BASE = [], ETF = [], PRICES = {}, PRICE_INFO = null;
-let S = { amount: 850, pos: {}, history: [], flows: [], flussiAzioni: [], serie: [], istantanee: [], snaps: [], cassa: 0, extra: [], exec: {} };
+let S = { amount: 850, pos: {}, history: [], flows: [], flussiAzioni: [], serie: [], istantanee: [], snaps: [], cassa: 0, extra: [], exec: {}, contribM: {}, rendM: {} };
 const $ = (s) => document.querySelector(s);
 const n = (v) => { const x = parseFloat(String(v ?? "").replace(",", ".")); return isFinite(x) ? x : 0; };
 const eur = (x) => new Intl.NumberFormat("it-IT", { maximumFractionDigits: 0 }).format(Math.round(x)) + " €";
@@ -179,7 +197,7 @@ function load() {
   try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
   S.pos = S.pos || {}; S.history = S.history || []; S.snaps = S.snaps || [];
   S.flussiAzioni = S.flussiAzioni || []; S.serie = S.serie || []; S.istantanee = S.istantanee || [];
-  S.extra = S.extra || []; S.exec = S.exec || {};
+  S.extra = S.extra || []; S.exec = S.exec || {}; S.contribM = S.contribM || {}; S.rendM = S.rendM || {};
 }
 function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
 
@@ -310,6 +328,73 @@ function drawChart() {
     : "La linea del valore parte dal primo giorno in cui l'app è aperta con i prezzi. Serve qualche giorno perché diventi una linea.";
 }
 
+/* ---------- guadagno da rendimenti mensili ---------- */
+function monthsBetween(a, b) {
+  const out = []; let [y, m] = a.split("-").map(Number); const [y2, m2] = b.split("-").map(Number);
+  while (y < y2 || (y === y2 && m <= m2)) { out.push(y + "-" + String(m).padStart(2, "0")); if (++m > 12) { m = 1; y++; } }
+  return out;
+}
+function gainModel() {
+  const cm = S.contribM || {}, isins = Object.keys(cm);
+  if (!isins.length) return null;
+  const first = isins.map((k) => Object.keys(cm[k].m)).flat().sort()[0];
+  const months = monthsBetween(first, today().slice(0, 7));
+  const V = {}, out = [];
+  let vers = 0;
+  for (const m of months) {
+    for (const k of isins) {
+      const c = n(cm[k].m[m]);
+      const r = n(((S.rendM || {})[m] || {})[k]) / 100;
+      V[k] = (V[k] || 0) * (1 + r) + c;
+      vers += c;
+    }
+    const val = Object.values(V).reduce((s, x) => s + x, 0);
+    out.push({ m, versato: vers, valore: val, guadagno: val - vers });
+  }
+  return out;
+}
+function drawGain() {
+  const svg = $("#gchart"), note = $("#gnote");
+  const g = gainModel();
+  if (!g || !g.length) { svg.innerHTML = ""; note.textContent = "Nessun versamento mensile nel backup."; return; }
+  const W = 900, H = 260, L = 60, R = 20, T = 14, B = 30;
+  const gs = g.map((p) => p.guadagno);
+  const lo = Math.min(0, ...gs) * 1.15, hi = Math.max(0, ...gs) * 1.15 || 1;
+  const x = (i) => L + (g.length === 1 ? 0 : i / (g.length - 1)) * (W - L - R);
+  const y = (v) => T + (hi - v) / ((hi - lo) || 1) * (H - T - B);
+  let out = "";
+  for (let i = 0; i <= 4; i++) {
+    const v = lo + (hi - lo) * i / 4, yy = y(v);
+    out += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#22507f" stroke-width="1"/>`;
+    out += `<text x="4" y="${yy + 4}">${eur(v)}</text>`;
+  }
+  const zero = y(0);
+  out += `<line x1="${L}" x2="${W - R}" y1="${zero}" y2="${zero}" stroke="#a9bdd4" stroke-width="1"/>`;
+  const bw = Math.max(6, (W - L - R) / g.length * 0.6);
+  g.forEach((p, i) => {
+    const yy = y(p.guadagno);
+    out += `<rect x="${x(i) - bw / 2}" y="${Math.min(yy, zero)}" width="${bw}" height="${Math.abs(yy - zero)}" fill="${p.guadagno >= 0 ? "#7fe0a0" : "#ff5c8a"}" opacity=".8"/>`;
+  });
+  out += `<polyline points="${g.map((p, i) => x(i) + "," + y(p.guadagno)).join(" ")}" fill="none" stroke="#8fd3ff" stroke-width="2"/>`;
+  out += `<text x="${L}" y="${H - 8}">${g[0].m}</text><text x="${W - R - 70}" y="${H - 8}">${g[g.length - 1].m}</text>`;
+  svg.innerHTML = out;
+  const last = g[g.length - 1];
+  note.textContent = `Stima a fine ${last.m}: versato ${eur(last.versato)}, valore ${eur(last.valore)}, guadagno ${eur(last.guadagno)}. È una stima costruita sui versamenti del backup e sui rendimenti mensili che inserisci, non il valore del broker.`;
+}
+function renderRm() {
+  const cm = S.contribM || {};
+  const sel = $("#rm-isin"), cur = sel.value;
+  sel.innerHTML = Object.keys(cm).map((k) => `<option value="${k}">${cm[k].name} (${k})</option>`).join("");
+  if (cur) sel.value = cur;
+  const items = [];
+  Object.entries(S.rendM || {}).sort().forEach(([m, mm]) => Object.entries(mm).forEach(([k, v]) => items.push({ m, k, v })));
+  $("#rm-list").innerHTML = items.length
+    ? `<table><thead><tr><th>Mese</th><th>Strumento</th><th>Rendimento</th><th></th></tr></thead><tbody>`
+      + items.map((it) => `<tr><td>${it.m}</td><td>${cm[it.k] ? cm[it.k].name : it.k}</td><td>${String(it.v).replace(".", ",")}%</td><td><button class="ghost" data-rm="${it.m}|${it.k}">×</button></td></tr>`).join("")
+      + `</tbody></table>`
+    : `<span class="muted">Nessun rendimento inserito.</span>`;
+}
+
 function renderPass() {
   const R = rows();
   const nb = R.filter((r) => !isBond(r.e));
@@ -327,6 +412,8 @@ function renderPass() {
     <div class="kpi"><div class="k">Rendimento annuo (XIRR)</div><div class="v">${ir === null ? "–" : pct(ir)}</div></div>`;
   $("#pnote").textContent = "Il rendimento annuo tiene conto delle date dei versamenti. Su un periodo di pochi mesi è poco affidabile: guarda soprattutto il cumulato. La cassa non è inclusa.";
   drawChart();
+  drawGain();
+  renderRm();
   $("#ptab").innerHTML = nb.map((r) => {
     const inv = r.invested, g = inv ? (r.value - inv) / inv : 0;
     return `<tr><td>${r.e.name}</td><td>${eur(inv)}</td><td>${eur(r.value)}</td><td>${inv ? pct(g) : "–"}</td></tr>`;
@@ -510,6 +597,22 @@ $("#addx").addEventListener("click", () => {
   save(); refreshETF(); render();
 });
 
+$("#rm-add").addEventListener("click", () => {
+  const m = $("#rm-month").value, k = $("#rm-isin").value, v = $("#rm-pct").value;
+  if (!m || !k || v === "") { alert("Scrivi mese, strumento e rendimento."); return; }
+  S.rendM = S.rendM || {};
+  (S.rendM[m] = S.rendM[m] || {})[k] = n(v);
+  $("#rm-pct").value = "";
+  save(); render();
+});
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-rm]");
+  if (!b) return;
+  const [m, k] = b.dataset.rm.split("|");
+  if (S.rendM[m]) { delete S.rendM[m][k]; if (!Object.keys(S.rendM[m]).length) delete S.rendM[m]; }
+  save(); render();
+});
+
 $("#reg").addEventListener("click", () => {
   const F = finalBuys();
   if (F.sum <= 0) return;
@@ -536,7 +639,7 @@ $("#file").addEventListener("change", async (ev) => {
   if (!f) return;
   try {
     const d = JSON.parse(await f.text());
-    S = Object.assign({ amount: 850, pos: {}, history: [], flows: [], flussiAzioni: [], serie: [], istantanee: [], snaps: [], cassa: 0, extra: [], exec: {} }, d);
+    S = Object.assign({ amount: 850, pos: {}, history: [], flows: [], flussiAzioni: [], serie: [], istantanee: [], snaps: [], cassa: 0, extra: [], exec: {}, contribM: {}, rendM: {} }, d);
     if (!S.cassa && S.istantanee && S.istantanee[0]) S.cassa = S.istantanee[0].cassa || 0;
     save(); refreshETF(); render();
     alert("Import completato.");
