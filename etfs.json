@@ -5,7 +5,9 @@
     "isin": "IE00BQN1K786",
     "yahoo": "CEMR.DE",
     "target": 15,
-    "group": "fat"
+    "group": "fat",
+    "universo": "Europa",
+    "valuta": "EUR"
   },
   {
     "id": "qual",
@@ -13,7 +15,9 @@
     "isin": "IE00BQN1K562",
     "yahoo": "CEMQ.DE",
     "target": 13,
-    "group": "fat"
+    "group": "fat",
+    "universo": "Europa",
+    "valuta": "EUR"
   },
   {
     "id": "scve",
@@ -21,7 +25,9 @@
     "isin": "IE00BSPLC298",
     "yahoo": "ZPRX.DE",
     "target": 12,
-    "group": "fat"
+    "group": "fat",
+    "universo": "Europa",
+    "valuta": "EUR"
   },
   {
     "id": "eun0",
@@ -29,7 +35,9 @@
     "isin": "IE00B86MWN23",
     "yahoo": "EUN0.DE",
     "target": 10,
-    "group": "fat"
+    "group": "fat",
+    "universo": "Europa",
+    "valuta": "EUR"
   },
   {
     "id": "d5bl",
@@ -37,7 +45,9 @@
     "isin": "LU0486851024",
     "yahoo": "D5BL.DE",
     "target": 15,
-    "group": "fat"
+    "group": "fat",
+    "universo": "Europa",
+    "valuta": "EUR"
   },
   {
     "id": "xdem",
@@ -46,7 +56,9 @@
     "yahoo": "XDEM.DE",
     "target": 0,
     "group": "fat",
-    "lock": true
+    "lock": true,
+    "universo": "Mondo",
+    "valuta": "USD"
   },
   {
     "id": "xdwh",
@@ -55,7 +67,9 @@
     "yahoo": "XDWH.DE",
     "target": 10,
     "group": "sal",
-    "lock": true
+    "lock": true,
+    "universo": "Mondo",
+    "valuta": "USD"
   },
   {
     "id": "crsp",
@@ -64,7 +78,9 @@
     "yahoo": null,
     "target": 0,
     "group": "sal",
-    "lock": true
+    "lock": true,
+    "universo": "Azione singola",
+    "valuta": "USD"
   },
   {
     "id": "ibci",
@@ -72,7 +88,9 @@
     "isin": "IE00B0M62X26",
     "yahoo": null,
     "target": 10,
-    "group": "obb"
+    "group": "obb",
+    "universo": "Obbligazioni",
+    "valuta": "EUR"
   },
   {
     "id": "xhya",
@@ -81,7 +99,9 @@
     "yahoo": null,
     "target": 0,
     "group": "obb",
-    "lock": true
+    "lock": true,
+    "universo": "Obbligazioni",
+    "valuta": "EUR"
   },
   {
     "id": "eib",
@@ -90,7 +110,9 @@
     "yahoo": null,
     "target": 0,
     "group": "obb",
-    "lock": true
+    "lock": true,
+    "universo": "Obbligazioni",
+    "valuta": "USD"
   },
   {
     "id": "btp",
@@ -99,7 +121,9 @@
     "yahoo": null,
     "target": 0,
     "group": "obb",
-    "lock": true
+    "lock": true,
+    "universo": "Obbligazioni",
+    "valuta": "EUR"
   },
   {
     "id": "boe",
@@ -108,7 +132,9 @@
     "yahoo": null,
     "target": 0,
     "group": "obb",
-    "lock": true
+    "lock": true,
+    "universo": "Obbligazioni",
+    "valuta": "USD"
   },
   {
     "id": "pcom",
@@ -117,7 +143,9 @@
     "yahoo": null,
     "target": 0,
     "group": "alt",
-    "lock": true
+    "lock": true,
+    "universo": "Materie prime",
+    "valuta": "USD"
   },
   {
     "id": "eqtn",
@@ -126,7 +154,9 @@
     "yahoo": null,
     "target": 10,
     "group": "pm",
-    "pm": true
+    "pm": true,
+    "universo": "Private markets",
+    "valuta": "EUR"
   },
   {
     "id": "apol",
@@ -135,6 +165,8 @@
     "yahoo": null,
     "target": 5,
     "group": "pm",
-    "pm": true
+    "pm": true,
+    "universo": "Private markets",
+    "valuta": "EUR"
   }
 ]
