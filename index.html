@@ -59,15 +59,16 @@
       <div class="kpis" id="kpis"></div>
       <div id="warnings"></div>
     </section>
-    <h2>Acquisti proposti</h2>
+    <h2>Acquisti: proposta e acquisti reali</h2>
     <section class="card scroll">
       <table>
-        <thead><tr><th>Strumento</th><th>Acquisto €</th><th>Peso prima</th><th>Peso dopo</th><th>Target</th></tr></thead>
+        <thead><tr><th>Strumento</th><th>Proposto €</th><th>Eseguito €</th><th>Peso prima</th><th>Peso dopo</th><th>Target</th></tr></thead>
         <tbody id="buys"></tbody>
       </table>
+      <div class="muted" id="exTot" style="margin-top:8px"></div>
       <div style="margin-top:10px">
         <button id="reg">Registra acquisti eseguiti</button>
-        <span class="muted">Aumenta il versato (e il valore per i private markets). Le quote le aggiorni tu.</span>
+        <span class="muted">Registra gli importi della colonna Eseguito (o la proposta, dove lasci vuoto). Le quote le aggiorni tu.</span>
       </div>
     </section>
     <h2>Posizioni</h2>
@@ -82,6 +83,23 @@
         <input id="cassa" type="number" inputmode="decimal" step="10">
       </div>
     </section>
+    <h2>Aggiungi uno strumento</h2>
+    <section class="card">
+      <div class="muted">Per uno strumento nuovo. Il prezzo lo inserisci a mano nella tabella Posizioni. Per il prezzo automatico lo devi aggiungere anche a etfs.json su GitHub, con il ticker Yahoo.</div>
+      <label for="fx-name">Nome</label>
+      <input id="fx-name">
+      <label for="fx-isin">ISIN</label>
+      <input id="fx-isin">
+      <label for="fx-yahoo">Ticker Yahoo (opzionale)</label>
+      <input id="fx-yahoo">
+      <label for="fx-univ">Universo</label>
+      <input id="fx-univ" placeholder="es. Europa, USA, Mondo">
+      <label for="fx-valuta">Valuta di quotazione</label>
+      <input id="fx-valuta" placeholder="EUR o USD">
+      <label for="fx-target">Target %</label>
+      <input id="fx-target" type="number" inputmode="decimal" step="0.5" value="0">
+      <div style="margin-top:8px"><button id="addx">Aggiungi strumento</button></div>
+    </section>
     <h2>Storico PAC</h2>
     <section class="card scroll" id="hist"></section>
     <section class="card">
@@ -95,16 +113,18 @@
 
   <!-- ===== PASSATO ===== -->
   <section id="tab-pass" hidden>
-    <h2>Azioni e alternativi (senza obbligazioni)</h2>
+    <h2>Grafici (senza BEI, BTP e Boeing)</h2>
     <section class="card">
       <div class="kpis" id="pkpi"></div>
       <div class="muted" style="margin-top:8px" id="pnote"></div>
     </section>
     <h2>Crescita del patrimonio</h2>
     <section class="card">
-      <svg id="chart" viewBox="0 0 900 300" width="100%" role="img" aria-label="Versato e valore nel tempo"></svg>
+      <svg id="chart" viewBox="0 0 900 300" width="100%" role="img" aria-label="Versato, guadagno e valore nel tempo"></svg>
       <div class="legend">
-        <span class="sw" style="background:#a9bdd4"></span>Versato netto
+        <span class="sw" style="background:rgba(169,189,212,.6)"></span>Versato
+        <span class="sw" style="background:#7fe0a0"></span>Guadagno
+        <span class="sw" style="background:#ff5c8a"></span>Perdita
         <span class="sw" style="background:#8fd3ff"></span>Valore
       </div>
       <div class="muted" style="margin-top:6px" id="cnote"></div>
@@ -127,13 +147,13 @@
 
   <!-- ===== PROSSIMI PASSI ===== -->
   <section id="tab-fut" hidden>
-    <h2>Pesi attuali e target (senza obbligazioni)</h2>
+    <h2>Pesi attuali e target (senza BEI, BTP e Boeing)</h2>
     <section class="card scroll">
       <table>
         <thead><tr><th>Strumento</th><th>Valore €</th><th>Peso</th><th>Target</th><th>Da colmare €</th></tr></thead>
         <tbody id="ftab"></tbody>
       </table>
-      <div class="muted" style="margin-top:8px">I pesi sono sul totale del portafoglio, senza obbligazioni. "Da colmare" è la distanza dal target, prima del PAC.</div>
+      <div class="muted" style="margin-top:8px">I pesi sono sul totale del portafoglio, senza BEI, BTP e Boeing. "Da colmare" è la distanza dal target, prima del PAC.</div>
     </section>
     <h2>Esposizione</h2>
     <section class="card">
@@ -146,21 +166,27 @@
 
 <script>
 const KEY = "pac-v1";
-let ETF = [], PRICES = {}, PRICE_INFO = null;
-let S = { amount: 850, pos: {}, history: [], flows: [], flussiAzioni: [], serie: [], istantanee: [], snaps: [], cassa: 0 };
+let BASE = [], ETF = [], PRICES = {}, PRICE_INFO = null;
+let S = { amount: 850, pos: {}, history: [], flows: [], flussiAzioni: [], serie: [], istantanee: [], snaps: [], cassa: 0, extra: [], exec: {} };
 const $ = (s) => document.querySelector(s);
 const n = (v) => { const x = parseFloat(String(v ?? "").replace(",", ".")); return isFinite(x) ? x : 0; };
 const eur = (x) => new Intl.NumberFormat("it-IT", { maximumFractionDigits: 0 }).format(Math.round(x)) + " €";
 const pct = (x) => (x * 100).toFixed(1).replace(".", ",") + "%";
 const today = () => new Date().toISOString().slice(0, 10);
-const isBond = (e) => e.group === "obb";
+const isBond = (e) => ["eib","btp","boe"].includes(e.id); // fuori dai grafici: BEI, BTP, Boeing
 
 function load() {
   try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
   S.pos = S.pos || {}; S.history = S.history || []; S.snaps = S.snaps || [];
   S.flussiAzioni = S.flussiAzioni || []; S.serie = S.serie || []; S.istantanee = S.istantanee || [];
+  S.extra = S.extra || []; S.exec = S.exec || {};
 }
 function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+
+/* elenco strumenti = quello di etfs.json + quelli aggiunti dall'app */
+function refreshETF() {
+  ETF = BASE.concat((S.extra || []).map((x, i) => Object.assign({}, x, { extra: true, xi: i })));
+}
 
 function priceOf(e) {
   if (e.isin && PRICES[e.isin]) return PRICES[e.isin].price;
@@ -192,6 +218,20 @@ function plan() {
   return { R, total, T1, amt, buys };
 }
 
+/* acquisti finali: se in "Eseguito" c'è un importo lo uso, altrimenti la proposta */
+function finalBuys() {
+  const P = plan();
+  const sugg = {};
+  P.buys.forEach((b) => { sugg[b.r.e.id] = b.a; });
+  const list = P.R.map((r) => {
+    const ex = S.exec[r.e.id];
+    const s = sugg[r.e.id] || 0;
+    const a = (ex === undefined || ex === "") ? s : n(ex);
+    return { r, s, a };
+  });
+  return { P, list, sum: list.reduce((s, x) => s + x.a, 0) };
+}
+
 /* ---------- calcoli per Passato ---------- */
 function xirr(flows) {
   const t0 = Math.min(...flows.map((f) => f.t));
@@ -219,34 +259,54 @@ function upsertSnap(v) {
 
 function drawChart() {
   const svg = $("#chart");
+  const ser = S.serie.slice().sort((a, b) => a.date.localeCompare(b.date));
+  const sn = S.snaps.slice().sort((a, b) => a.date.localeCompare(b.date));
   const pts = [
-    ...S.serie.map((p) => ({ d: p.date, v: p.versato, k: "v" })),
-    ...S.snaps.map((p) => ({ d: p.date, v: p.value, k: "p" })),
+    ...ser.map((p) => ({ d: p.date, v: p.versato })),
+    ...sn.map((p) => ({ d: p.date, v: p.value })),
   ];
   if (!pts.length) { svg.innerHTML = ""; $("#cnote").textContent = "Nessun dato ancora."; return; }
-  const W = 900, H = 300, L = 60, R = 20, T = 14, B = 34;
+  const W = 900, H = 300, L = 60, R = 20, T = 14, B = 34, base = H - B;
   const t0 = Math.min(...pts.map((p) => toT(p.d)));
   const t1 = Math.max(toT(today()), ...pts.map((p) => toT(p.d)));
   const vmax = Math.max(...pts.map((p) => p.v)) * 1.1 || 1;
   const x = (d) => L + (t1 === t0 ? 0 : (toT(d) - t0) / (t1 - t0)) * (W - L - R);
   const y = (v) => H - B - (v / vmax) * (H - B - T);
+  // versato cumulato alla data d (gradino: ultimo valore noto)
+  const vAt = (d) => { let v = 0; for (const p of ser) { if (p.date <= d) v = p.versato; else break; } return v; };
   let out = "";
   for (let i = 0; i <= 4; i++) {
     const v = vmax * i / 4, yy = y(v);
     out += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#22507f" stroke-width="1"/>`;
     out += `<text x="4" y="${yy + 4}">${eur(v)}</text>`;
   }
-  const ver = S.serie.map((p) => `${x(p.date)},${y(p.versato)}`).join(" ");
-  if (ver) out += `<polyline points="${ver}" fill="none" stroke="#a9bdd4" stroke-width="2"/>`;
-  const val = S.snaps.map((p) => `${x(p.date)},${y(p.value)}`).join(" ");
-  if (S.snaps.length > 1) out += `<polyline points="${val}" fill="none" stroke="#8fd3ff" stroke-width="2.5"/>`;
-  S.snaps.forEach((p) => { out += `<circle cx="${x(p.date)}" cy="${y(p.value)}" r="4" fill="#8fd3ff"/>`; });
-  out += `<text x="${L}" y="${H - 10}">${S.serie.length ? S.serie[0].date : ""}</text>`;
+  // area del versato (dalla base fino alla linea del versato)
+  if (ser.length) {
+    const top = ser.map((p) => `${x(p.date)},${y(p.versato)}`).join(" L");
+    out += `<path d="M${x(ser[0].date)},${base} L${top} L${x(ser[ser.length - 1].date)},${base} Z" fill="rgba(169,189,212,.22)" stroke="none"/>`;
+  }
+  // area tra valore e versato: verde dove c'è guadagno, rossa dove c'è perdita
+  for (let i = 0; i + 1 < sn.length; i++) {
+    const a = sn[i], b = sn[i + 1];
+    const va = vAt(a.date), vb = vAt(b.date);
+    const gainSeg = (a.value - va) + (b.value - vb) >= 0;
+    const q = `${x(a.date)},${y(a.value)} ${x(b.date)},${y(b.value)} ${x(b.date)},${y(vb)} ${x(a.date)},${y(va)}`;
+    out += `<polygon points="${q}" fill="${gainSeg ? "rgba(127,224,160,.45)" : "rgba(255,92,138,.45)"}" stroke="none"/>`;
+  }
+  if (ser.length) {
+    const ver = ser.map((p) => `${x(p.date)},${y(p.versato)}`).join(" ");
+    out += `<polyline points="${ver}" fill="none" stroke="#a9bdd4" stroke-width="2"/>`;
+  }
+  if (sn.length > 1) {
+    const val = sn.map((p) => `${x(p.date)},${y(p.value)}`).join(" ");
+    out += `<polyline points="${val}" fill="none" stroke="#8fd3ff" stroke-width="2.5"/>`;
+  }
+  sn.forEach((p) => { out += `<circle cx="${x(p.date)}" cy="${y(p.value)}" r="4" fill="#8fd3ff"/>`; });
+  out += `<text x="${L}" y="${H - 10}">${ser.length ? ser[0].date : ""}</text>`;
   out += `<text x="${W - R - 80}" y="${H - 10}">${today()}</text>`;
   svg.innerHTML = out;
-  const hasValue = S.snaps.length;
-  $("#cnote").textContent = hasValue > 1
-    ? "La linea del valore si aggiorna a ogni apertura con i prezzi del giorno."
+  $("#cnote").textContent = sn.length > 1
+    ? "La linea del valore si aggiorna a ogni apertura con i prezzi del giorno. Verde: valore sopra il versato. Rossa: sotto."
     : "La linea del valore parte dal primo giorno in cui l'app è aperta con i prezzi. Serve qualche giorno perché diventi una linea.";
 }
 
@@ -293,7 +353,7 @@ function renderFut() {
   nb.forEach((r) => { const k = r.e.universo || "altro"; byU[k] = (byU[k] || 0) + r.value; });
   const usd = nb.filter((r) => r.e.valuta === "USD").reduce((s, r) => s + r.value, 0);
   let html = "";
-  html += `<table><thead><tr><th>Universo</th><th>Peso (senza obbligazioni)</th></tr></thead><tbody>`;
+  html += `<table><thead><tr><th>Universo</th><th>Peso (senza BEI, BTP e Boeing)</th></tr></thead><tbody>`;
   Object.entries(byU).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => {
     html += `<tr><td>${k}</td><td>${nbTot ? pct(v / nbTot) : "–"}</td></tr>`;
   });
@@ -310,32 +370,41 @@ function renderFut() {
 
 /* ---------- PAC del mese ---------- */
 function renderPac() {
-  const P = plan();
-  const T0 = P.total, T1 = P.T1;
+  const F = finalBuys();
+  const P = F.P;
+  const T0 = P.total;
+  const TF = P.total + F.sum;
   const invTot = rows().reduce((s, r) => s + r.invested, 0);
   const gain = invTot ? (T0 - invTot) / invTot : 0;
   $("#kpis").innerHTML = `
     <div class="kpi"><div class="k">Valore oggi</div><div class="v">${eur(T0)}</div></div>
     <div class="kpi"><div class="k">Versato</div><div class="v">${eur(invTot)}</div></div>
     <div class="kpi"><div class="k">Rendimento</div><div class="v">${invTot ? pct(gain) : "–"}</div></div>
-    <div class="kpi"><div class="k">Valore dopo il PAC</div><div class="v">${eur(T1)}</div></div>`;
+    <div class="kpi"><div class="k">Valore dopo il PAC</div><div class="v">${eur(TF)}</div></div>`;
   const w = [];
   const sumT = ETF.reduce((s, e) => s + (+e.target || 0), 0);
   if (Math.abs(sumT - 100) > 0.01) w.push(`I target sommano a ${sumT}%, non 100%.`);
   if (P.amt > 0 && !P.buys.length) w.push("Nessuno strumento acquistabile: controlla i target.");
-  const afterSal = P.buys.filter((b) => b.r.e.group === "sal").reduce((s, b) => s + b.a, 0);
+  const afterSal = F.list.filter((x) => x.r.e.group === "sal").reduce((s, x) => s + x.a, 0);
   const salVal = P.R.filter((r) => r.e.group === "sal").reduce((s, r) => s + r.value, 0) + afterSal;
-  const pmVal = P.R.filter((r) => r.e.group === "pm").reduce((s, r) => s + r.value, 0) + P.buys.filter((b) => b.r.e.group === "pm").reduce((s, b) => s + b.a, 0);
-  if (salVal / T1 > 0.15) w.push(`Salute al ${pct(salVal / T1)} dopo il PAC, sopra il tetto del 15%.`);
-  if (pmVal / T1 > 0.20) w.push(`Private markets al ${pct(pmVal / T1)} dopo il PAC, sopra il tetto del 20%.`);
+  const afterPm = F.list.filter((x) => x.r.e.group === "pm").reduce((s, x) => s + x.a, 0);
+  const pmVal = P.R.filter((r) => r.e.group === "pm").reduce((s, r) => s + r.value, 0) + afterPm;
+  if (TF && salVal / TF > 0.15) w.push(`Salute al ${pct(salVal / TF)} dopo il PAC, sopra il tetto del 15%.`);
+  if (TF && pmVal / TF > 0.20) w.push(`Private markets al ${pct(pmVal / TF)} dopo il PAC, sopra il tetto del 20%.`);
   $("#warnings").innerHTML = w.map((x) => `<div class="warn">${x}</div>`).join("");
 
-  $("#buys").innerHTML = P.buys.map((b) => {
-    const e = b.r.e;
-    const wb = P.total ? b.r.value / T0 : 0;
-    const wa = (b.r.value + b.a) / T1;
-    return `<tr><td>${e.name}</td><td><b>${eur(b.a)}</b></td><td>${pct(wb)}</td><td>${pct(wa)}</td><td>${e.target}%</td></tr>`;
-  }).join("") || `<tr><td colspan="5" class="muted">Nessun acquisto da proporre.</td></tr>`;
+  $("#buys").innerHTML = F.list.map((x) => {
+    const e = x.r.e;
+    const ex = S.exec[e.id] ?? "";
+    const wb = T0 ? x.r.value / T0 : 0;
+    const wa = TF ? (x.r.value + x.a) / TF : 0;
+    return `<tr><td>${e.name}</td><td>${x.s ? eur(x.s) : "–"}</td>`
+      + `<td><input data-ex="${e.id}" value="${ex}" placeholder="${Math.round(x.s)}" style="max-width:110px"></td>`
+      + `<td>${pct(wb)}</td><td>${pct(wa)}</td><td>${e.target}%</td></tr>`;
+  }).join("");
+  $("#exTot").innerHTML = `Proposta: <b>${eur(P.amt)}</b> · da registrare: <b>${eur(F.sum)}</b>`
+    + (F.sum !== P.amt ? ` · differenza ${eur(F.sum - P.amt)}` : "")
+    + `. Lascia vuoto per usare la proposta.`;
 
   $("#pos").innerHTML = P.R.map((r) => {
     const e = r.e, p = S.pos[e.id] || {};
@@ -343,11 +412,17 @@ function renderPac() {
       : (e.isin && PRICES[e.isin]) ? `${PRICES[e.isin].price.toFixed(2)} <span class="muted">${PRICES[e.isin].date}</span>`
       : `<input data-id="${e.id}" data-f="price" value="${p.price ?? ""}" placeholder="prezzo">`;
     const unitsCell = e.pm ? "–" : `<input data-id="${e.id}" data-f="units" value="${p.units ?? ""}">`;
+    const nameCell = e.extra
+      ? `${e.name}<div class="muted">${e.isin || ""}</div><button class="ghost" data-del="${e.xi}" style="min-height:32px;padding:2px 10px">Rimuovi</button>`
+      : e.name;
+    const targetCell = e.extra
+      ? `<input data-xi="${e.xi}" data-xf="target" value="${e.target}" style="max-width:70px">%`
+      : `${e.target}%${e.lock ? ' <span class="muted">congelato</span>' : ""}`;
     return `<tr>
-      <td>${e.name}</td><td>${unitsCell}</td><td>${priceCell}</td><td>${eur(r.value)}</td>
+      <td>${nameCell}</td><td>${unitsCell}</td><td>${priceCell}</td><td>${eur(r.value)}</td>
       <td><input data-id="${e.id}" data-f="invested" value="${p.invested ?? ""}"></td>
       <td>${pct(P.total ? r.value / P.total : 0)}</td>
-      <td>${e.target}%${e.lock ? ' <span class="muted">congelato</span>' : ""}</td>
+      <td>${targetCell}</td>
     </tr>`;
   }).join("");
 
@@ -366,7 +441,8 @@ function render() {
 }
 
 async function loadData() {
-  try { ETF = await (await fetch("etfs.json", { cache: "no-store" })).json(); } catch (e) { ETF = []; }
+  try { BASE = await (await fetch("etfs.json", { cache: "no-store" })).json(); } catch (e) { BASE = []; }
+  refreshETF();
   try {
     const r = await fetch("prices.json?t=" + Date.now(), { cache: "no-store" });
     PRICE_INFO = await r.json();
@@ -391,22 +467,61 @@ document.addEventListener("change", (ev) => {
   const t = ev.target;
   if (t.id === "amt") { S.amount = n(t.value); save(); render(); return; }
   if (t.id === "cassa") { S.cassa = n(t.value); save(); render(); return; }
+  if (t.dataset && t.dataset.ex) {
+    const v = t.value.trim();
+    if (v === "") delete S.exec[t.dataset.ex]; else S.exec[t.dataset.ex] = v;
+    save(); render(); return;
+  }
+  if (t.dataset && t.dataset.xi !== undefined && t.dataset.xi !== "") {
+    const x = S.extra[+t.dataset.xi];
+    if (x) { x[t.dataset.xf] = t.dataset.xf === "target" ? n(t.value) : t.value; save(); refreshETF(); render(); }
+    return;
+  }
   if (t.dataset && t.dataset.id) {
     const p = S.pos[t.dataset.id] = S.pos[t.dataset.id] || {};
     p[t.dataset.f] = t.value; save(); render();
   }
 });
 
-$("#reg").addEventListener("click", () => {
-  const P = plan();
-  if (!P.buys.length || P.amt <= 0) return;
-  if (!confirm(`Registrare il PAC di ${eur(P.amt)}?`)) return;
-  P.buys.forEach((b) => {
-    const p = S.pos[b.r.e.id] = S.pos[b.r.e.id] || {};
-    p.invested = n(p.invested) + b.a;
-    if (b.r.e.pm) p.value = n(p.value) + b.a;
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-del]");
+  if (!b) return;
+  const x = S.extra[+b.dataset.del];
+  if (!x || !confirm(`Rimuovere ${x.name}? Restano i dati di quote e versato salvati, ma lo strumento sparisce dalla lista.`)) return;
+  S.extra.splice(+b.dataset.del, 1);
+  delete S.pos[x.id];
+  save(); refreshETF(); render();
+});
+
+$("#addx").addEventListener("click", () => {
+  const name = $("#fx-name").value.trim();
+  const isin = $("#fx-isin").value.trim().toUpperCase();
+  if (!name || !isin) { alert("Scrivi almeno nome e ISIN."); return; }
+  if (ETF.some((e) => e.isin === isin)) { alert("Questo ISIN è già nell'elenco."); return; }
+  S.extra.push({
+    id: "x" + Date.now(), name, isin,
+    yahoo: $("#fx-yahoo").value.trim() || null,
+    target: n($("#fx-target").value), group: "altro", lock: false, pm: false,
+    universo: $("#fx-univ").value.trim() || "altro",
+    valuta: $("#fx-valuta").value.trim().toUpperCase() || "EUR",
   });
-  S.history.push({ date: today(), amount: P.amt, buys: P.buys.map((b) => [b.r.e.name, b.a]) });
+  ["fx-name", "fx-isin", "fx-yahoo", "fx-univ", "fx-valuta"].forEach((id) => { $("#" + id).value = ""; });
+  $("#fx-target").value = "0";
+  save(); refreshETF(); render();
+});
+
+$("#reg").addEventListener("click", () => {
+  const F = finalBuys();
+  if (F.sum <= 0) return;
+  if (!confirm(`Registrare acquisti per ${eur(F.sum)}?`)) return;
+  const done = F.list.filter((x) => x.a > 0);
+  done.forEach((x) => {
+    const p = S.pos[x.r.e.id] = S.pos[x.r.e.id] || {};
+    p.invested = n(p.invested) + x.a;
+    if (x.r.e.pm) p.value = n(p.value) + x.a;
+  });
+  S.history.push({ date: today(), amount: F.sum, buys: done.map((x) => [x.r.e.name, x.a]) });
+  S.exec = {};
   save(); render();
 });
 
@@ -421,9 +536,9 @@ $("#file").addEventListener("change", async (ev) => {
   if (!f) return;
   try {
     const d = JSON.parse(await f.text());
-    S = Object.assign({ amount: 850, pos: {}, history: [], flows: [], flussiAzioni: [], serie: [], istantanee: [], snaps: [], cassa: 0 }, d);
+    S = Object.assign({ amount: 850, pos: {}, history: [], flows: [], flussiAzioni: [], serie: [], istantanee: [], snaps: [], cassa: 0, extra: [], exec: {} }, d);
     if (!S.cassa && S.istantanee && S.istantanee[0]) S.cassa = S.istantanee[0].cassa || 0;
-    save(); render();
+    save(); refreshETF(); render();
     alert("Import completato.");
   } catch (e) { alert("File di backup non valido."); }
 });
